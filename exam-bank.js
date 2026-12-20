@@ -15,34 +15,34 @@ module.exports = [
     "category": "Bíblia RP",
     "prompt": "O que caracteriza metagaming? ",
     "choices": [
-      "Usar informação obtida fora do jogo dentro do RP sem meio válido",
       "Fazer uma denúncia com provas",
       "Interpretar uma profissão",
-      "Comunicar pelo rádio do jogo"
+      "Comunicar pelo rádio do jogo",
+      "Usar informação obtida fora do jogo dentro do RP sem meio válido"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Bíblia RP",
     "prompt": "O que é powergaming? ",
     "choices": [
-      "Forçar ações ou resultados sem dar chance de reação aos demais",
-      "Respeitar o limite do personagem",
       "Descrever uma ação possível e aguardar resposta",
-      "Seguir orientação de um superior"
+      "Seguir orientação de um superior",
+      "Forçar ações ou resultados sem dar chance de reação aos demais",
+      "Respeitar o limite do personagem"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Bíblia RP",
     "prompt": "Ao sofrer uma ação de RP, qual postura é adequada? ",
     "choices": [
+      "Usar informação de chat externo",
       "Valorizar a cena e respeitar as regras de interação",
       "Sair do servidor para evitar consequências",
-      "Ignorar a ação se estiver perdendo",
-      "Usar informação de chat externo"
+      "Ignorar a ação se estiver perdendo"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Regras gerais",
@@ -59,34 +59,34 @@ module.exports = [
     "category": "Regras gerais",
     "prompt": "O que é combat logging? ",
     "choices": [
-      "Desconectar para evitar consequência de uma situação de RP",
       "Registrar uma ocorrência",
       "Trocar de personagem em local permitido",
-      "Solicitar suporte após a cena"
+      "Solicitar suporte após a cena",
+      "Desconectar para evitar consequência de uma situação de RP"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Regras gerais",
     "prompt": "Um superior pede que você descumpra uma regra do servidor. Como agir? ",
     "choices": [
-      "Não cumprir a ordem irregular e procurar a administração pelos meios oficiais",
-      "Cumprir porque a hierarquia está acima das regras",
       "Ignorar e abandonar a corporação",
-      "Expor a conversa publicamente"
+      "Expor a conversa publicamente",
+      "Não cumprir a ordem irregular e procurar a administração pelos meios oficiais",
+      "Cumprir porque a hierarquia está acima das regras"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Regras gerais",
     "prompt": "Qual é a conduta correta ao usar canais OOC? ",
     "choices": [
+      "Substituir toda comunicação IC",
       "Usá-los apenas para assuntos fora do personagem e conforme as regras",
       "Usá-los para obter vantagem dentro do RP",
-      "Revelar informações privadas de outros jogadores",
-      "Substituir toda comunicação IC"
+      "Revelar informações privadas de outros jogadores"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Códigos Q",
@@ -103,34 +103,34 @@ module.exports = [
     "category": "Códigos Q",
     "prompt": "No padrão de rádio, QSL geralmente significa: ",
     "choices": [
-      "Entendido / confirmado",
       "Sem condições de falar",
       "Retorno à base",
-      "Início de perseguição"
+      "Início de perseguição",
+      "Entendido / confirmado"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Códigos Q",
     "prompt": "No padrão de rádio, QTH geralmente se refere a: ",
     "choices": [
-      "Localização / posição",
-      "Identificação funcional",
       "Prioridade máxima",
-      "Encerramento da ocorrência"
+      "Encerramento da ocorrência",
+      "Localização / posição",
+      "Identificação funcional"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Códigos Q",
     "prompt": "Qual é a melhor prática ao transmitir pelo rádio? ",
     "choices": [
+      "Usar códigos inventados sem explicar",
       "Ser breve, claro, identificar-se e aguardar a vez",
       "Falar ao mesmo tempo que todos",
-      "Transmitir conversas paralelas longas",
-      "Usar códigos inventados sem explicar"
+      "Transmitir conversas paralelas longas"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Situações de RP",
@@ -147,34 +147,34 @@ module.exports = [
     "category": "Situações de RP",
     "prompt": "Um colega comete uma falha durante uma ocorrência. Qual atitude é adequada? ",
     "choices": [
-      "Priorizar a segurança da cena e comunicar o fato pela cadeia de comando",
       "Encobrir sempre o erro",
       "Discutir em canal aberto com ofensas",
-      "Publicar acusações sem apuração"
+      "Publicar acusações sem apuração",
+      "Priorizar a segurança da cena e comunicar o fato pela cadeia de comando"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Situações de RP",
     "prompt": "Você recebe uma informação sem confirmação sobre um suspeito. Como proceder? ",
     "choices": [
-      "Tratar como informação não confirmada e buscar validação dentro do RP",
-      "Registrar como fato comprovado",
       "Prender automaticamente",
-      "Divulgar como alerta confirmado"
+      "Divulgar como alerta confirmado",
+      "Tratar como informação não confirmada e buscar validação dentro do RP",
+      "Registrar como fato comprovado"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Código Penal RP",
     "prompt": "O Código Penal do servidor deve ser aplicado com base em quê? ",
     "choices": [
+      "Em punição escolhida no momento",
       "Na legislação fictícia vigente do Reduto e nas evidências da cena",
       "Na preferência pessoal do policial",
-      "Em regras de outro servidor",
-      "Em punição escolhida no momento"
+      "Em regras de outro servidor"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Código Penal RP",
@@ -191,34 +191,34 @@ module.exports = [
     "category": "Código Penal RP",
     "prompt": "Uma ocorrência apresenta versões conflitantes. O que deve constar no registro? ",
     "choices": [
-      "Fatos observados, versões identificadas e evidências disponíveis",
       "Somente a versão mais conveniente",
       "Conclusões sem fundamento",
-      "Informações inventadas para fechar o caso"
+      "Informações inventadas para fechar o caso",
+      "Fatos observados, versões identificadas e evidências disponíveis"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Abordagens",
     "prompt": "Qual deve ser a prioridade no início de uma abordagem de rotina no RP? ",
     "choices": [
-      "Comunicação clara, identificação funcional e respeito às regras do servidor",
-      "Ameaçar para obter obediência",
       "Revistar sem contexto ou justificativa prevista no RP",
-      "Impedir qualquer diálogo"
+      "Impedir qualquer diálogo",
+      "Comunicação clara, identificação funcional e respeito às regras do servidor",
+      "Ameaçar para obter obediência"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Abordagens",
     "prompt": "Antes de realizar uma busca no personagem, o policial deve: ",
     "choices": [
+      "Usar informações OOC",
       "Ter fundamento previsto no código/procedimento do servidor e narrar a ação corretamente",
       "Fazê-la sempre, sem motivo",
-      "Pedir senha ou dados reais",
-      "Usar informações OOC"
+      "Pedir senha ou dados reais"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Abordagens",
@@ -235,34 +235,34 @@ module.exports = [
     "category": "Uso de Taser",
     "prompt": "No contexto do RP, quando o taser pode ser considerado? ",
     "choices": [
-      "Quando houver hipótese autorizada nas regras internas e necessidade proporcional na cena",
       "Em toda abordagem de rotina",
       "Para punir desacato verbal automaticamente",
-      "Como brincadeira entre colegas"
+      "Como brincadeira entre colegas",
+      "Quando houver hipótese autorizada nas regras internas e necessidade proporcional na cena"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Uso de Taser",
     "prompt": "Após uso de taser em uma cena, o policial deve: ",
     "choices": [
-      "Seguir o procedimento de assistência, registro e comunicação definido pelo servidor",
-      "Ignorar o estado do personagem",
       "Apagar o registro",
-      "Usar novamente sem avaliar a cena"
+      "Usar novamente sem avaliar a cena",
+      "Seguir o procedimento de assistência, registro e comunicação definido pelo servidor",
+      "Ignorar o estado do personagem"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Uso de Taser",
     "prompt": "Quem pode portar ou utilizar taser na corporação do RP? ",
     "choices": [
+      "Todos, sem controle",
       "Somente os cargos/funções autorizados pela norma interna vigente",
       "Qualquer candidato recém-inscrito",
-      "Qualquer civil",
-      "Todos, sem controle"
+      "Qualquer civil"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "Regras PCERJ RP",
@@ -279,34 +279,34 @@ module.exports = [
     "category": "Regras PCERJ RP",
     "prompt": "Um policial deve compartilhar informações de uma investigação com quem? ",
     "choices": [
-      "Somente com pessoas autorizadas e pelos canais adequados do RP",
       "Com qualquer jogador curioso",
       "Em redes sociais pessoais",
-      "Com grupos externos para obter vantagem"
+      "Com grupos externos para obter vantagem",
+      "Somente com pessoas autorizadas e pelos canais adequados do RP"
     ],
-    "answer": 0
+    "answer": 3
   },
   {
     "category": "Regras PCERJ RP",
     "prompt": "O uso do uniforme e identificação da unidade deve seguir: ",
     "choices": [
-      "As determinações internas da corporação e a função exercida",
-      "A preferência individual em qualquer serviço",
       "Uniformes de outra força sem autorização",
-      "A roupa mais chamativa"
+      "A roupa mais chamativa",
+      "As determinações internas da corporação e a função exercida",
+      "A preferência individual em qualquer serviço"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "category": "Instruções e tiro",
     "prompt": "Durante uma instrução de tiro fictícia no jogo, o aluno deve: ",
     "choices": [
+      "Ignorar comandos do instrutor",
       "Seguir o instrutor, respeitar a área de treino e as regras de segurança do servidor",
       "Disparar fora da atividade",
-      "Apontar para colegas por diversão",
-      "Ignorar comandos do instrutor"
+      "Apontar para colegas por diversão"
     ],
-    "answer": 0
+    "answer": 1
   },
   {
     "category": "CORE e treino tático",
@@ -323,11 +323,11 @@ module.exports = [
     "category": "Ética e corregedoria",
     "prompt": "Você observa possível abuso de autoridade de um colega. O que fazer? ",
     "choices": [
-      "Registrar os fatos e encaminhar à corregedoria/comando pelos meios oficiais",
       "Ameaçar o colega",
       "Apagar provas",
-      "Divulgar acusações sem apuração"
+      "Divulgar acusações sem apuração",
+      "Registrar os fatos e encaminhar à corregedoria/comando pelos meios oficiais"
     ],
-    "answer": 0
+    "answer": 3
   }
 ];
