@@ -36,6 +36,10 @@ node -e "const {Pool}=require('pg');const b=require('bcryptjs');(async()=>{const
 ```
 Defina `ADMIN_USER` e `ADMIN_PASSWORD` no terminal antes do comando. Não coloque credenciais no GitHub.
 
+## Publicação
+
+O repositório inclui `render.yaml` para criar o serviço no Render como Blueprint. O workflow `.github/workflows/ci.yml` valida a sintaxe JavaScript a cada push. O deploy ainda exige uma conta de hospedagem e um PostgreSQL externo; esses serviços não são provisionados pelo GitHub.
+
 ## Publicação gratuita (preparação)
 ### 1. GitHub
 - Crie conta em https://github.com/signup
@@ -53,9 +57,9 @@ Defina `ADMIN_USER` e `ADMIN_PASSWORD` no terminal antes do comando. Não coloqu
 - Crie conta em https://render.com/
 - New → Web Service → conecte GitHub → selecione o repositório.
 - Build command: `npm install`; Start command: `npm start`.
-- Configure `DATABASE_URL`, `JWT_SECRET`, `ADMIN_USER`, `ADMIN_PASSWORD`, `COOKIE_SECURE=true`.
+- Configure `DATABASE_URL`, `JWT_SECRET` e `COOKIE_SECURE=true`. `JWT_SECRET` deve ser um segredo aleatório longo. `ADMIN_USER` e `ADMIN_PASSWORD` são usados somente no procedimento de criação inicial descrito abaixo; não os grave no repositório.
 - Faça deploy. O endereço será `https://nome-do-servico.onrender.com`.
-- Depois do primeiro deploy, inicialize o administrador com o comando de criação acima usando Shell/Job compatível ou execute a inserção pelo SQL Editor com hash bcrypt previamente gerado localmente.
+- Depois do primeiro deploy, inicialize o administrador com o comando de criação acima usando Shell/Job compatível. Não exponha a senha, o hash ou a connection string em issues, commits ou mensagens públicas.
 
 ## Limitações e segurança antes de uso público
 - O plano gratuito do Render pode suspender o serviço após inatividade; o primeiro acesso pode demorar.
