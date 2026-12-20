@@ -203,6 +203,16 @@ app.post('/api/candidate/forum',candidateAuth,async(req,res)=>{
  const {rows}=await pool.query('INSERT INTO candidate_forum_posts(application_id,parent_id,body) VALUES($1,$2,$3) RETURNING id',[req.candidate.applicationId,parentId,body]);
  res.status(201).json({ok:true,id:rows[0].id});
 });
+app.get('/api/admin/candidate-announcements',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+ const {rows}=await pool.query('SELECT id,title,body,stage,event_at,location,created_at FROM candidate_announcements ORDER BY created_at DESC LIMIT 200');
+ res.json(rows);
+});
+app.get('/api/admin/candidate-forum',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+ const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,a.character_name,a.protocol
+ FROM candidate_forum_posts p JOIN applications a ON a.id=p.application_id
+ ORDER BY p.created_at DESC LIMIT 300`);
+ res.json(rows);
+});
 app.post('/api/admin/candidate-announcements',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
  const {title,body,stage,eventAt,location}=req.body||{};
  const stages=['geral','taf','entrevista','acadepol','documentacao','resultado'];
