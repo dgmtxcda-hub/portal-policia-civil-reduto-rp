@@ -39,13 +39,16 @@ function roles(...allowed) {
 function protocol() {
   return 'PCRP-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 }
+function applicationProtocol() {
+  return 'ALIST-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+}
 
 app.post('/api/applications', async (req,res) => {
   const b=req.body||{};
   const required=['characterName','gameId','characterAge','cityTime','discord','availability','experience','motivation','rpExperience'];
   if(required.some(k=>!String(b[k]??'').trim()))return res.status(400).json({error:'Preencha todos os campos obrigatórios.'});
   const age=Number(b.characterAge);
-  if(!Number.isInteger(age)||age<18||age>99)return res.status(400).json({error:'A idade do personagem deve estar entre 18 e 99 anos.'});
+  if(!Number.isInteger(age)||age<17||age>99)return res.status(400).json({error:'A idade do personagem deve estar entre 18 e 99 anos.'});
   if(String(b.motivation).trim().length<30||String(b.rpExperience).trim().length<20)return res.status(400).json({error:'Complete os campos de motivação e experiência com mais detalhes.'});
   const p=applicationProtocol();
   try{
