@@ -306,6 +306,16 @@ async function initializeDatabase() {
   const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
   await pool.query(schema);
 
+  // One-time admin password reset. Remove/blank ADMIN_PASSWORD_RESET after the successful deployment.
+  if (process.env.ADMIN_PASSWORD_RESET) {
+    const resetPassword = String(process.env.ADMIN_PASSWORD_RESET);
+    if (resetPassword.length < 16) throw new Error('ADMIN_PASSWORD_RESET deve ter no mínimo 16 caracteres.');
+    const resetHash = await bcrypt.hash(resetPassword, 12);
+    const resetResult = await pool.query("UPDATE users SET password_hash=$1 WHERE username='admin' AND role='admin'", [resetHash]);
+    if (resetResult.rowCount !== 1) throw new Error('Não foi possível localizar exatamente um usuário admin para redefinir.');
+    console.log('Senha do administrador redefinida.');
+  }
+
   // Bootstrap is only allowed when the database has no users at all.
   // Clear BOOTSTRAP_ADMIN_PASSWORD after the first successful login setup.
   const { rows } = await pool.query('SELECT COUNT(*)::int AS total FROM users');
