@@ -121,12 +121,15 @@ app.post('/api/applications/:protocol/exam',async(req,res)=>{
  const answers=req.body?.answers;
  if(!Array.isArray(answers)||answers.length!==examQuestions.length||answers.some(a=>!Number.isInteger(a)||a<0||a>3))return res.status(400).json({error:'Responda às 30 questões antes de enviar.'});
  const shuffledQuestions=shuffledExamFor(req.params.protocol);
- const score=answers.reduce((sum,a,i)=>sum+(a===shuffledQuestions[i].correctChoice?1:0),0);
+ const correctAnswers=answers.reduce((sum,a,i)=>sum+(a===shuffledQuestions[i].correctChoice?1:0),0);
+ const violations=Number(security.rows[0]?.violation_count||0);
+ const penaltyPoints=violations*3;
+ const score=Math.max(0,correctAnswers-penaltyPoints);
  const passed=score>=21;
  try {
   await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
   await pool.query('UPDATE applications SET status=$1,updated_at=NOW() WHERE id=$2',[passed?'em_analise':'reprovado',rows[0].id]);
-  res.json({score,total:examQuestions.length,passed,passMark:21,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
+  res.json({score,total:examQuestions.length,passed,passMark:21,correctAnswers,violations,penaltyPoints,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
  } catch(e){if(e.code==='23505')return res.status(409).json({error:'A prova já foi enviada para esta candidatura.'});throw e;}
 });
 
