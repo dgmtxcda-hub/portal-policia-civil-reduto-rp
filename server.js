@@ -10,6 +10,8 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const examQuestions = require('./exam-bank');
+const PASS_PERCENT = 0.70;
+const PASS_MARK = Math.ceil(examQuestions.length * PASS_PERCENT);
 
 const app = express();
 app.set('trust proxy', 1);
@@ -98,7 +100,7 @@ app.get('/api/applications/:protocol/exam',async(req,res)=>{
  const security=await pool.query('SELECT violation_count,disqualified FROM exam_security_events WHERE application_id=$1',[rows[0].id]);
  if(security.rows[0]?.disqualified)return res.status(403).json({error:'Prova bloqueada por violações das regras anti-cola.',disqualified:true});
  const questions=shuffledExamFor(req.params.protocol);
- res.json({total:questions.length,passMark:21,difficulty:'máxima',questions:questions.map(({correctChoice,...q})=>q),violations:security.rows[0]?.violation_count||0,maxViolations:2});
+ res.json({total:questions.length,passMark:PASS_MARK,passPercent:70,difficulty:'máxima',questions:questions.map(({correctChoice,...q})=>q),violations:security.rows[0]?.violation_count||0,maxViolations:2});
 });
 app.post('/api/applications/:protocol/exam/violation',async(req,res)=>{
  const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
@@ -125,11 +127,12 @@ app.post('/api/applications/:protocol/exam',async(req,res)=>{
  const violations=Number(security.rows[0]?.violation_count||0);
  const penaltyPoints=violations*3;
  const score=Math.max(0,correctAnswers-penaltyPoints);
- const passed=score>=21;
+ const passed=score>=PASS_MARK;
+ const percentage=Number(((score/examQuestions.length)*100).toFixed(1));
  try {
   await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
   await pool.query('UPDATE applications SET status=$1,updated_at=NOW() WHERE id=$2',[passed?'em_analise':'reprovado',rows[0].id]);
-  res.json({score,total:examQuestions.length,passed,passMark:21,correctAnswers,violations,penaltyPoints,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
+  res.json({score,total:examQuestions.length,passed,passMark:PASS_MARK,passPercent:70,percentage,correctAnswers,violations,penaltyPoints,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
  } catch(e){if(e.code==='23505')return res.status(409).json({error:'A prova já foi enviada para esta candidatura.'});throw e;}
 });
 
