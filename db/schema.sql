@@ -1,0 +1,38 @@
+CREATE TABLE IF NOT EXISTS users (
+  id BIGSERIAL PRIMARY KEY,
+  username VARCHAR(60) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role VARCHAR(20) NOT NULL CHECK (role IN ('admin','corregedoria','atendente')),
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS cases (
+  id BIGSERIAL PRIMARY KEY,
+  protocol VARCHAR(24) UNIQUE NOT NULL,
+  category VARCHAR(24) NOT NULL CHECK (category IN ('denuncia','ocorrencia','corregedoria')),
+  anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  reporter_name VARCHAR(120),
+  reporter_contact VARCHAR(160),
+  subject VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  involved VARCHAR(500),
+  occurred_at VARCHAR(80),
+  location VARCHAR(180),
+  status VARCHAR(24) NOT NULL DEFAULT 'recebido',
+  priority VARCHAR(16) NOT NULL DEFAULT 'normal',
+  assigned_to BIGINT REFERENCES users(id),
+  public_reply TEXT,
+  internal_notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT REFERENCES users(id),
+  case_id BIGINT REFERENCES cases(id),
+  action VARCHAR(80) NOT NULL,
+  details TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_cases_created ON cases(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cases_status ON cases(status);
