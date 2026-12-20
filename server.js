@@ -27,6 +27,7 @@ app.use(express.json({ limit: '80kb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 100, standardHeaders: true, legacyHeaders: false }));
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Muitas tentativas. Aguarde 15 minutos.' } });
 
 function auth(req,res,next) {
   try {
@@ -257,7 +258,6 @@ app.get('/api/cases/:protocol', async (req,res) => {
   if (!rows.length) return res.status(404).json({error:'Protocolo nao encontrado.'});
   res.json(rows[0]);
 });
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Muitas tentativas. Aguarde 15 minutos.' } });
 app.post('/api/admin/login', loginLimiter, async (req,res) => {
   const {username,password} = req.body || {};
   const {rows} = await pool.query('SELECT * FROM users WHERE username=$1 AND active=true',[String(username||'')]);
