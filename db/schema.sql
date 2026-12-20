@@ -72,3 +72,11 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_exam_attempts_score ON exam_attempts(score DESC);
+
+
+CREATE TABLE IF NOT EXISTS exam_security_events (
+ application_id BIGINT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+ violation_count SMALLINT NOT NULL DEFAULT 0 CHECK (violation_count >= 0),
+ last_event_at TIMESTAMPTZ,
+ disqualified BOOLEAN NOT NULL DEFAULT FALSE
+);
