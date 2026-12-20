@@ -36,6 +36,15 @@ function auth(req,res,next) {
     next();
   } catch { res.status(401).json({ error: 'Sessao expirada. Entre novamente.' }); }
 }
+function candidateAuth(req,res,next) {
+  try {
+    const token=req.cookies.pcrp_candidate;
+    const data=jwt.verify(token,SECRET);
+    if(data.kind!=='candidate') throw new Error('invalid candidate token');
+    req.candidate=data;
+    next();
+  } catch { res.status(401).json({error:'Entre na área de aprovados com seu protocolo e código de acesso.'}); }
+}
 function roles(...allowed) {
   return (req,res,next) => allowed.includes(req.user.role) ? next() : res.status(403).json({error:'Acesso nao autorizado.'});
 }
@@ -132,8 +141,89 @@ app.post('/api/applications/:protocol/exam',async(req,res)=>{
  try {
   await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
   await pool.query('UPDATE applications SET status=$1,updated_at=NOW() WHERE id=$2',[passed?'em_analise':'reprovado',rows[0].id]);
-  res.json({score,total:examQuestions.length,passed,passMark:PASS_MARK,passPercent:70,percentage,correctAnswers,violations,penaltyPoints,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
+  let candidateAccessCode=null;
+  if(passed){
+    const existing=await pool.query('SELECT id FROM candidate_accounts WHERE application_id=$1',[rows[0].id]);
+    if(!existing.rows.length){
+      candidateAccessCode=crypto.randomBytes(6).toString('hex').toUpperCase();
+      const codeHash=await bcrypt.hash(candidateAccessCode,12);
+      await pool.query('INSERT INTO candidate_accounts(application_id,access_code_hash) VALUES($1,$2)',[rows[0].id,codeHash]);
+    }
+    const appData=await pool.query('SELECT protocol,character_name FROM applications WHERE id=$1',[rows[0].id]);
+    const token=jwt.sign({kind:'candidate',applicationId:rows[0].id,protocol:appData.rows[0].protocol,characterName:appData.rows[0].character_name},SECRET,{expiresIn:'30d'});
+    res.cookie('pcrp_candidate',token,{httpOnly:true,sameSite:'strict',secure:process.env.COOKIE_SECURE==='true',maxAge:30*24*60*60*1000});
+  }
+  res.json({score,total:examQuestions.length,passed,passMark:PASS_MARK,passPercent:70,percentage,correctAnswers,violations,penaltyPoints,candidateAccessCode,message:passed?'Prova aprovada! Sua área de candidato foi liberada. Guarde seu código de acesso para entrar novamente.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
  } catch(e){if(e.code==='23505')return res.status(409).json({error:'A prova já foi enviada para esta candidatura.'});throw e;}
+});
+
+
+// Área do candidato aprovado: somente candidaturas com aprovação na prova escrita.
+app.post('/api/candidate/login',loginLimiter,async(req,res)=>{
+  const p=String(req.body?.protocol||'').trim().toUpperCase();
+  const code=String(req.body?.accessCode||'').trim().toUpperCase();
+  const {rows}=await pool.query(`SELECT ca.id,ca.application_id,ca.access_code_hash,a.protocol,a.character_name,e.passed
+    FROM candidate_accounts ca JOIN applications a ON a.id=ca.application_id
+    JOIN exam_attempts e ON e.application_id=a.id
+    WHERE a.protocol=$1 AND ca.active=true`,[p]);
+  if(!rows.length||!rows[0].passed||!await bcrypt.compare(code,rows[0].access_code_hash))return res.status(401).json({error:'Protocolo ou código inválido.'});
+  await pool.query('UPDATE candidate_accounts SET last_login_at=NOW() WHERE id=$1',[rows[0].id]);
+  const token=jwt.sign({kind:'candidate',applicationId:rows[0].application_id,protocol:rows[0].protocol,characterName:rows[0].character_name},SECRET,{expiresIn:'30d'});
+  res.cookie('pcrp_candidate',token,{httpOnly:true,sameSite:'strict',secure:process.env.COOKIE_SECURE==='true',maxAge:30*24*60*60*1000});
+  res.json({ok:true,characterName:rows[0].character_name});
+});
+app.post('/api/candidate/logout',(req,res)=>{res.clearCookie('pcrp_candidate');res.json({ok:true});});
+app.get('/api/candidate/me',candidateAuth,async(req,res)=>{
+  const {rows}=await pool.query(`SELECT a.protocol,a.character_name,a.game_id,a.status,a.staff_message,e.score,e.passed
+    FROM applications a JOIN exam_attempts e ON e.application_id=a.id
+    JOIN candidate_accounts ca ON ca.application_id=a.id
+    WHERE a.id=$1 AND ca.active=true AND e.passed=true`,[req.candidate.applicationId]);
+  if(!rows.length)return res.status(403).json({error:'Acesso à área de aprovados não está ativo.'});
+  res.json(rows[0]);
+});
+app.get('/api/candidate/announcements',candidateAuth,async(req,res)=>{
+ const {rows}=await pool.query('SELECT id,title,body,stage,event_at,location,created_at,updated_at FROM candidate_announcements ORDER BY event_at ASC NULLS LAST,created_at DESC');
+ res.json(rows);
+});
+app.get('/api/candidate/forum',candidateAuth,async(req,res)=>{
+ const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,a.character_name,
+   CASE WHEN p.application_id=$1 THEN true ELSE false END AS mine
+   FROM candidate_forum_posts p JOIN applications a ON a.id=p.application_id
+   ORDER BY p.created_at ASC LIMIT 500`,[req.candidate.applicationId]);
+ res.json(rows);
+});
+app.post('/api/candidate/forum',candidateAuth,async(req,res)=>{
+ const body=String(req.body?.body||'').trim();
+ const parentId=req.body?.parentId?Number(req.body.parentId):null;
+ if(body.length<3||body.length>2500)return res.status(400).json({error:'A mensagem deve ter entre 3 e 2.500 caracteres.'});
+ if(parentId){
+   const parent=await pool.query('SELECT id FROM candidate_forum_posts WHERE id=$1 AND parent_id IS NULL',[parentId]);
+   if(!parent.rows.length)return res.status(404).json({error:'Tópico não encontrado.'});
+ }
+ const {rows}=await pool.query('INSERT INTO candidate_forum_posts(application_id,parent_id,body) VALUES($1,$2,$3) RETURNING id',[req.candidate.applicationId,parentId,body]);
+ res.status(201).json({ok:true,id:rows[0].id});
+});
+app.post('/api/admin/candidate-announcements',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+ const {title,body,stage,eventAt,location}=req.body||{};
+ const stages=['geral','taf','entrevista','acadepol','documentacao','resultado'];
+ if(!String(title||'').trim()||String(title).length>180||String(body||'').trim().length<5||String(body).length>5000||!stages.includes(stage))return res.status(400).json({error:'Informe título, conteúdo e etapa válidos.'});
+ const event=eventAt?new Date(eventAt):null;
+ if(eventAt&&Number.isNaN(event.getTime()))return res.status(400).json({error:'Data do evento inválida.'});
+ const {rows}=await pool.query('INSERT INTO candidate_announcements(title,body,stage,event_at,location,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[String(title).trim(),String(body).trim(),stage,event,String(location||'').slice(0,180)||null,req.user.id]);
+ res.status(201).json({ok:true,id:rows[0].id});
+});
+app.delete('/api/admin/candidate-announcements/:id',auth,roles('admin','corregedoria'),async(req,res)=>{
+ const {rowCount}=await pool.query('DELETE FROM candidate_announcements WHERE id=$1',[req.params.id]);
+ if(!rowCount)return res.status(404).json({error:'Aviso não encontrado.'});
+ res.json({ok:true});
+});
+app.post('/api/admin/candidate-forum/:id/reply',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+ const body=String(req.body?.body||'').trim();
+ if(body.length<3||body.length>2500)return res.status(400).json({error:'A resposta deve ter entre 3 e 2.500 caracteres.'});
+ const parent=await pool.query('SELECT id,application_id FROM candidate_forum_posts WHERE id=$1 AND parent_id IS NULL',[req.params.id]);
+ if(!parent.rows.length)return res.status(404).json({error:'Tópico não encontrado.'});
+ const {rows}=await pool.query('INSERT INTO candidate_forum_posts(application_id,parent_id,body) VALUES($1,$2,$3) RETURNING id',[parent.rows[0].application_id,parent.rows[0].id,'[EQUIPE] '+body]);
+ res.status(201).json({ok:true,id:rows[0].id});
 });
 
 app.get('/api/health', async (req,res) => {
