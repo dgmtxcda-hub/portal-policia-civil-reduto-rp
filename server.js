@@ -1,0 +1,103 @@
+const express = require('express');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const { Pool } = require('pg');
+const path = require('path');
+
+const app = express();
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false });
+const PORT = process.env.PORT || 3000;
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET || !process.env.DATABASE_URL) {
+  console.error('Configure JWT_SECRET e DATABASE_URL nas variaveis de ambiente.');
+  process.exit(1);
+}
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: '80kb' }));
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 100, standardHeaders: true, legacyHeaders: false }));
+
+function auth(req,res,next) {
+  try {
+    const token = req.cookies.pcrp_session;
+    const data = jwt.verify(token, SECRET);
+    req.user = data;
+    next();
+  } catch { res.status(401).json({ error: 'Sessao expirada. Entre novamente.' }); }
+}
+function roles(...allowed) {
+  return (req,res,next) => allowed.includes(req.user.role) ? next() : res.status(403).json({error:'Acesso nao autorizado.'});
+}
+function protocol() {
+  return 'PCRP-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + Math.random().toString(36).slice(2,7).toUpperCase();
+}
+app.get('/api/health', async (req,res) => {
+  try { await pool.query('SELECT 1'); res.json({ok:true, service:'Portal RP'}); }
+  catch { res.status(503).json({ok:false}); }
+});
+app.post('/api/cases', async (req,res) => {
+  const {category, anonymous=false, reporterName='', reporterContact='', subject='', description='', involved='', occurredAt='', location=''} = req.body || {};
+  if (!['denuncia','ocorrencia','corregedoria'].includes(category) || String(subject).trim().length < 4 || String(description).trim().length < 20) return res.status(400).json({error:'Confira categoria, assunto e relato (mínimo de 20 caracteres).'});
+  if (String(subject).length > 160 || String(description).length > 6000) return res.status(400).json({error:'Limite de caracteres excedido.'});
+  const p = protocol();
+  try {
+    await pool.query(`INSERT INTO cases(protocol,category,anonymous,reporter_name,reporter_contact,subject,description,involved,occurred_at,location)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [p,category,!!anonymous,anonymous?null:String(reporterName).slice(0,120),anonymous?null:String(reporterContact).slice(0,160),String(subject).trim(),String(description).trim(),String(involved).slice(0,500),String(occurredAt).slice(0,80),String(location).slice(0,180)]);
+    res.status(201).json({protocol:p,message:'Registro recebido. Guarde seu protocolo.'});
+  } catch(e) { console.error(e); res.status(500).json({error:'Nao foi possivel registrar. Tente novamente.'}); }
+});
+app.get('/api/cases/:protocol', async (req,res) => {
+  const {rows} = await pool.query('SELECT protocol,category,subject,status,public_reply,created_at,updated_at FROM cases WHERE protocol=$1',[req.params.protocol]);
+  if (!rows.length) return res.status(404).json({error:'Protocolo nao encontrado.'});
+  res.json(rows[0]);
+});
+app.post('/api/admin/login', async (req,res) => {
+  const {username,password} = req.body || {};
+  const {rows} = await pool.query('SELECT * FROM users WHERE username=$1 AND active=true',[String(username||'')]);
+  if (!rows.length || !await bcrypt.compare(String(password||''), rows[0].password_hash)) return res.status(401).json({error:'Usuario ou senha invalidos.'});
+  const token = jwt.sign({id:rows[0].id,username:rows[0].username,role:rows[0].role},SECRET,{expiresIn:'8h'});
+  res.cookie('pcrp_session',token,{httpOnly:true,sameSite:'strict',secure:process.env.COOKIE_SECURE==='true',maxAge:8*60*60*1000});
+  res.json({username:rows[0].username,role:rows[0].role});
+});
+app.post('/api/admin/logout',(req,res)=>{res.clearCookie('pcrp_session');res.json({ok:true});});
+app.get('/api/admin/me',auth,(req,res)=>res.json(req.user));
+app.get('/api/admin/cases',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+  const {rows}=await pool.query(`SELECT c.protocol,c.category,c.subject,c.status,c.priority,c.anonymous,c.created_at,c.updated_at,u.username assigned
+    FROM cases c LEFT JOIN users u ON u.id=c.assigned_to ORDER BY c.created_at DESC LIMIT 300`);
+  res.json(rows);
+});
+app.get('/api/admin/cases/:protocol',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+  const {rows}=await pool.query('SELECT * FROM cases WHERE protocol=$1',[req.params.protocol]);
+  if(!rows.length)return res.status(404).json({error:'Registro nao encontrado.'});
+  res.json(rows[0]);
+});
+app.patch('/api/admin/cases/:protocol',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+  const {status,priority,publicReply,internalNotes}=req.body||{};
+  const statuses=['recebido','em_analise','em_apuracao','concluido','arquivado'];
+  const priorities=['baixa','normal','alta','urgente'];
+  if(status && !statuses.includes(status))return res.status(400).json({error:'Status invalido.'});
+  if(priority && !priorities.includes(priority))return res.status(400).json({error:'Prioridade invalida.'});
+  const {rows}=await pool.query(`UPDATE cases SET status=COALESCE($1,status),priority=COALESCE($2,priority),
+    public_reply=COALESCE($3,public_reply),internal_notes=COALESCE($4,internal_notes),updated_at=NOW()
+    WHERE protocol=$5 RETURNING id,protocol`,[status||null,priority||null,publicReply===undefined?null:String(publicReply).slice(0,2000),internalNotes===undefined?null:String(internalNotes).slice(0,4000),req.params.protocol]);
+  if(!rows.length)return res.status(404).json({error:'Registro nao encontrado.'});
+  await pool.query('INSERT INTO audit_logs(user_id,case_id,action,details) VALUES($1,$2,$3,$4)',[req.user.id,rows[0].id,'atualizacao',JSON.stringify({status,priority})]);
+  res.json({ok:true});
+});
+app.get('/api/admin/users',auth,roles('admin'),async(req,res)=>{
+ const {rows}=await pool.query('SELECT id,username,role,active,created_at FROM users ORDER BY created_at DESC');res.json(rows);
+});
+app.post('/api/admin/users',auth,roles('admin'),async(req,res)=>{
+ const {username,password,role}=req.body||{};
+ if(!/^[a-zA-Z0-9_.-]{3,60}$/.test(username||'') || String(password||'').length<12 || !['admin','corregedoria','atendente'].includes(role)) return res.status(400).json({error:'Usuario: 3-60 caracteres. Senha: minimo 12. Cargo invalido.'});
+ const hash=await bcrypt.hash(password,12);
+ try {await pool.query('INSERT INTO users(username,password_hash,role) VALUES($1,$2,$3)',[username,hash,role]);res.status(201).json({ok:true});}
+ catch {res.status(409).json({error:'Usuario ja existe.'});}
+});
+app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Erro interno.'});});
+app.listen(PORT,()=>console.log(`Portal RP ativo na porta ${PORT}`));
