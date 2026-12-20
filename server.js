@@ -186,7 +186,7 @@ app.get('/api/candidate/announcements',candidateAuth,async(req,res)=>{
  res.json(rows);
 });
 app.get('/api/candidate/forum',candidateAuth,async(req,res)=>{
- const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,a.character_name,
+ const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,CASE WHEN p.body LIKE '[EQUIPE] %' THEN 'EQUIPE PCERJ' ELSE a.character_name END AS character_name,
    CASE WHEN p.application_id=$1 THEN true ELSE false END AS mine
    FROM candidate_forum_posts p JOIN applications a ON a.id=p.application_id
    ORDER BY p.created_at ASC LIMIT 500`,[req.candidate.applicationId]);
@@ -208,7 +208,7 @@ app.get('/api/admin/candidate-announcements',auth,roles('admin','corregedoria','
  res.json(rows);
 });
 app.get('/api/admin/candidate-forum',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
- const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,a.character_name,a.protocol
+ const {rows}=await pool.query(`SELECT p.id,p.parent_id,p.body,p.created_at,CASE WHEN p.body LIKE '[EQUIPE] %' THEN 'EQUIPE PCERJ' ELSE a.character_name END AS character_name,a.protocol
  FROM candidate_forum_posts p JOIN applications a ON a.id=p.application_id
  ORDER BY p.created_at DESC LIMIT 300`);
  res.json(rows);
