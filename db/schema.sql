@@ -56,3 +56,19 @@ CREATE TABLE IF NOT EXISTS applications (
 );
 CREATE INDEX IF NOT EXISTS idx_applications_created ON applications(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
+
+
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS character_job VARCHAR(100);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS prior_org VARCHAR(160);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS rp_hours VARCHAR(60);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS desired_sector VARCHAR(80);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS character_bio TEXT;
+CREATE TABLE IF NOT EXISTS exam_attempts (
+ id BIGSERIAL PRIMARY KEY,
+ application_id BIGINT UNIQUE NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+ score SMALLINT NOT NULL CHECK (score BETWEEN 0 AND 30),
+ passed BOOLEAN NOT NULL,
+ answers JSONB NOT NULL,
+ submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_exam_attempts_score ON exam_attempts(score DESC);
