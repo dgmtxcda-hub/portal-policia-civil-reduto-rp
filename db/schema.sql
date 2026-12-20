@@ -36,3 +36,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_cases_created ON cases(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_cases_status ON cases(status);
+
+CREATE TABLE IF NOT EXISTS applications (
+  id BIGSERIAL PRIMARY KEY,
+  protocol VARCHAR(32) UNIQUE NOT NULL,
+  character_name VARCHAR(100) NOT NULL,
+  game_id VARCHAR(40) NOT NULL,
+  character_age SMALLINT NOT NULL CHECK (character_age BETWEEN 18 AND 99),
+  city_time VARCHAR(40) NOT NULL,
+  discord VARCHAR(100) NOT NULL,
+  availability VARCHAR(40) NOT NULL,
+  experience VARCHAR(100) NOT NULL,
+  motivation TEXT NOT NULL,
+  rp_experience TEXT NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'recebida' CHECK (status IN ('recebida','em_analise','convocado_taf','aprovado_taf','entrevista','aprovado','reprovado')),
+  staff_message VARCHAR(1200),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_applications_created ON applications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
