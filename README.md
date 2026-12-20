@@ -1,0 +1,66 @@
+# Portal Polícia Civil — Reduto RP (fictício)
+
+Portal comunitário para roleplay. Não é órgão público, não é a Polícia Civil real e não possui vínculo oficial com a Reduto Online ou seus operadores.
+
+## Visual
+Tema institucional azul-marinho/dourado, com fotografia urbana em tons de cinza carregada do site oficial `reduto.online` por URL remota. A imagem e a marca pertencem aos respectivos titulares; para publicação pública, confirme autorização/licença ou substitua por captura própria autorizada. Referência visual: https://reduto.online/
+
+## Recursos
+- Formulário público de denúncia, ocorrência e corregedoria.
+- Protocolo e consulta de status.
+- Login administrativo com cookie HttpOnly.
+- Painel para listar registros e alterar status.
+- Perfis admin, corregedoria e atendente (criação de usuários restrita ao admin).
+- PostgreSQL, Helmet, limite de requisições, bcrypt e JWT.
+- Logs de alterações.
+
+## Requisitos
+Node.js 20+ e PostgreSQL.
+
+## Rodar localmente
+1. Crie um banco PostgreSQL.
+2. Execute `db/schema.sql` nesse banco.
+3. Configure variáveis de ambiente:
+   - `DATABASE_URL`
+   - `JWT_SECRET` (segredo aleatório longo)
+   - `ADMIN_USER`
+   - `ADMIN_PASSWORD` (mínimo 12 caracteres)
+   - `COOKIE_SECURE=false` somente no desenvolvimento local
+4. `npm install`
+5. `npm start`
+
+### Criar primeiro administrador
+Depois de criar o schema, execute:
+```bash
+node -e "const {Pool}=require('pg');const b=require('bcryptjs');(async()=>{const p=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==='production'?{rejectUnauthorized:false}:false});const h=await b.hash(process.env.ADMIN_PASSWORD,12);await p.query('INSERT INTO users(username,password_hash,role) VALUES($1,$2,$3) ON CONFLICT(username) DO NOTHING',[process.env.ADMIN_USER,h,'admin']);await p.end();})();"
+```
+Defina `ADMIN_USER` e `ADMIN_PASSWORD` no terminal antes do comando. Não coloque credenciais no GitHub.
+
+## Publicação gratuita (preparação)
+### 1. GitHub
+- Crie conta em https://github.com/signup
+- Crie repositório público chamado `portal-policia-civil-reduto-rp`.
+- Envie os arquivos desta pasta usando **Add file → Upload files**.
+- Nunca envie `.env`, senhas, tokens ou URLs privadas do banco.
+
+### 2. Neon (PostgreSQL)
+- Crie projeto gratuito em https://neon.com/
+- Copie a connection string PostgreSQL.
+- Execute o conteúdo de `db/schema.sql` no SQL Editor do Neon.
+- Guarde a connection string em local seguro.
+
+### 3. Render (Node)
+- Crie conta em https://render.com/
+- New → Web Service → conecte GitHub → selecione o repositório.
+- Build command: `npm install`; Start command: `npm start`.
+- Configure `DATABASE_URL`, `JWT_SECRET`, `ADMIN_USER`, `ADMIN_PASSWORD`, `COOKIE_SECURE=true`.
+- Faça deploy. O endereço será `https://nome-do-servico.onrender.com`.
+- Depois do primeiro deploy, inicialize o administrador com o comando de criação acima usando Shell/Job compatível ou execute a inserção pelo SQL Editor com hash bcrypt previamente gerado localmente.
+
+## Limitações e segurança antes de uso público
+- O plano gratuito do Render pode suspender o serviço após inatividade; o primeiro acesso pode demorar.
+- Neon Free tem cotas e pode suspender compute ao atingir limites. Verifique termos atuais.
+- Não use para denúncias reais, dados pessoais reais, documentos, endereços ou informações sensíveis.
+- Este é um starter técnico. Antes de abrir ao público, faça revisão de segurança independente, backups, política de retenção, proteção contra spam, upload seguro de evidências, recuperação de conta e testes de autorização.
+- A interface não oferece upload de arquivos nesta versão.
+- Para anonimato forte, não prometa anonimato absoluto: logs da hospedagem e rede podem existir.
