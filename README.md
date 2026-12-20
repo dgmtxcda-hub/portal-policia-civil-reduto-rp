@@ -3,7 +3,7 @@
 Portal comunitário para roleplay. Não é órgão público, não é a Polícia Civil real e não possui vínculo oficial com a Reduto Online ou seus operadores.
 
 ## Visual
-Tema institucional azul-marinho/dourado, com fotografia urbana em tons de cinza carregada do site oficial `reduto.online` por URL remota. A imagem e a marca pertencem aos respectivos titulares; para publicação pública, confirme autorização/licença ou substitua por captura própria autorizada. Referência visual: https://reduto.online/
+Tema cinematográfico de Polícia Civil fictícia para GTA RP: azul-marinho, dourado e detalhes vermelhos, com área de destaque e galeria de personagens uniformizados, viaturas e paisagens urbanas. As fotografias são carregadas de páginas públicas de comunidades/mods FiveM; confirme as permissões dos titulares antes de uso público contínuo ou substitua por capturas próprias autorizadas do Reduto RP. Referências das imagens: https://forum.cfx.re/t/pinecreek-roleplay-semi-serious-fivem-rp/5299426 e https://forum.cfx.re/t/mbrp-the-most-balanced-community/5143496 e https://forum.cfx.re/t/release-new-mission-row-pd-building-with-new-back-garage/1404657.
 
 ## Recursos
 - Formulário público de denúncia, ocorrência e corregedoria.
