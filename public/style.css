@@ -23,7 +23,7 @@ nav a:hover,footer a:hover{color:var(--gold-2)}
 .hero p,.intro>p,.form-section p,.track p,.management p{color:#b1bfcc;line-height:1.8;max-width:540px;font-size:14px}
 .primary{display:inline-flex;gap:28px;align-items:center;border:1px solid rgba(255,255,255,.08);background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#101923;text-decoration:none;padding:15px 21px;font-weight:900;font-size:11px;letter-spacing:1px;cursor:pointer;margin-top:15px;box-shadow:0 10px 28px rgba(0,0,0,.18);transition:transform .2s,filter .2s}
 .primary:hover{transform:translateY(-2px);filter:brightness(1.07)}
-.hero-image{min-height:370px;background:linear-gradient(90deg,rgba(5,12,20,.04),rgba(5,12,20,.06)),url('https://forum-cfx-re.akamaized.net/original/5X/7/d/f/d/7dfda89224c67366c673e3b3f3c941d6e71ecc57.jpeg') center 42%/cover;border:1px solid rgba(214,179,110,.42);position:relative;box-shadow:0 24px 70px rgba(0,0,0,.42);isolation:isolate}
+.hero-image{min-height:370px;background:linear-gradient(90deg,rgba(5,12,20,.04),rgba(5,12,20,.06)),url('https://img.gta5-mods.com/q95/images/farda-policia-civil-de-sao-paulo-oiv/cfc658-6.jpg') center 42%/cover;border:1px solid rgba(214,179,110,.42);position:relative;box-shadow:0 24px 70px rgba(0,0,0,.42);isolation:isolate}
 .hero-image:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,10,17,.88),transparent 48%),linear-gradient(90deg,rgba(7,16,25,.18),transparent);z-index:-1}
 .image-label{position:absolute;bottom:23px;left:25px;color:#fff;font-size:14px;letter-spacing:2.4px;text-shadow:0 2px 8px #000;font-weight:900}
 .image-label span{display:block}
