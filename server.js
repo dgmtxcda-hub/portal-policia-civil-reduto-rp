@@ -1,3 +1,4 @@
+require('express-async-errors');
 const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -6,8 +7,10 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
+app.set('trust proxy', 1);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false });
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.JWT_SECRET;
@@ -33,7 +36,7 @@ function roles(...allowed) {
   return (req,res,next) => allowed.includes(req.user.role) ? next() : res.status(403).json({error:'Acesso nao autorizado.'});
 }
 function protocol() {
-  return 'PCRP-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + Math.random().toString(36).slice(2,7).toUpperCase();
+  return 'PCRP-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 }
 app.get('/api/health', async (req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true, service:'Portal RP'}); }
@@ -56,7 +59,8 @@ app.get('/api/cases/:protocol', async (req,res) => {
   if (!rows.length) return res.status(404).json({error:'Protocolo nao encontrado.'});
   res.json(rows[0]);
 });
-app.post('/api/admin/login', async (req,res) => {
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Muitas tentativas. Aguarde 15 minutos.' } });
+app.post('/api/admin/login', loginLimiter, async (req,res) => {
   const {username,password} = req.body || {};
   const {rows} = await pool.query('SELECT * FROM users WHERE username=$1 AND active=true',[String(username||'')]);
   if (!rows.length || !await bcrypt.compare(String(password||''), rows[0].password_hash)) return res.status(401).json({error:'Usuario ou senha invalidos.'});
