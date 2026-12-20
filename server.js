@@ -77,19 +77,33 @@ app.patch('/api/admin/applications/:protocol',auth,roles('admin','corregedoria',
   res.json({ok:true});
 });
 
+// A ordem das alternativas é embaralhada por candidato e questão.
+ // O HMAC mantém a mesma ordem durante a prova, sem expor o gabarito ao navegador.
+function shuffledExamFor(protocol) {
+ return examQuestions.map((q,i)=>{
+  const choices=q.choices.map((text,originalIndex)=>({text,originalIndex}));
+  choices.sort((a,b)=>{
+   const ha=crypto.createHmac('sha256',SECRET).update(`${protocol}:exam:${i}:${a.originalIndex}`).digest('hex');
+   const hb=crypto.createHmac('sha256',SECRET).update(`${protocol}:exam:${i}:${b.originalIndex}`).digest('hex');
+   return ha.localeCompare(hb);
+  });
+  return {id:i+1,category:q.category,prompt:q.prompt,choices:choices.map(x=>x.text),correctChoice:choices.findIndex(x=>x.originalIndex===q.answer)};
+ });
+}
 app.get('/api/applications/:protocol/exam',async(req,res)=>{
  const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
  if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
  const attempt=await pool.query('SELECT score,passed FROM exam_attempts WHERE application_id=$1',[rows[0].id]);
  if(attempt.rows.length)return res.status(409).json({error:'Esta candidatura já possui uma prova enviada.',result:attempt.rows[0]});
- res.json({total:examQuestions.length,passMark:21,questions:examQuestions.map((q,i)=>({id:i+1,category:q.category,prompt:q.prompt,choices:q.choices}))});
+ const questions=shuffledExamFor(req.params.protocol);
+ res.json({total:questions.length,passMark:21,difficulty:'máxima',questions:questions.map(({correctChoice,...q})=>q)});
 });
 app.post('/api/applications/:protocol/exam',async(req,res)=>{
  const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
  if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
  const answers=req.body?.answers;
  if(!Array.isArray(answers)||answers.length!==examQuestions.length||answers.some(a=>!Number.isInteger(a)||a<0||a>3))return res.status(400).json({error:'Responda às 30 questões antes de enviar.'});
- const score=answers.reduce((sum,a,i)=>sum+(a===examQuestions[i].answer?1:0),0);
+ const shuffledQuestions=shuffledExamFor(req.params.protocol);\n const score=answers.reduce((sum,a,i)=>sum+(a===shuffledQuestions[i].correctChoice?1:0),0);
  const passed=score>=21;
  try {
   await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
