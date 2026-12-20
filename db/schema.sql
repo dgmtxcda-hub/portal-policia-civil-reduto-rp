@@ -80,3 +80,35 @@ CREATE TABLE IF NOT EXISTS exam_security_events (
  last_event_at TIMESTAMPTZ,
  disqualified BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+
+-- Área restrita aos candidatos aprovados na prova escrita.
+CREATE TABLE IF NOT EXISTS candidate_accounts (
+  id BIGSERIAL PRIMARY KEY,
+  application_id BIGINT UNIQUE NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  access_code_hash TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS candidate_announcements (
+  id BIGSERIAL PRIMARY KEY,
+  title VARCHAR(180) NOT NULL,
+  body TEXT NOT NULL,
+  stage VARCHAR(24) NOT NULL CHECK (stage IN ('geral','taf','entrevista','acadepol','documentacao','resultado')),
+  event_at TIMESTAMPTZ,
+  location VARCHAR(180),
+  created_by BIGINT REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS candidate_forum_posts (
+  id BIGSERIAL PRIMARY KEY,
+  application_id BIGINT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  parent_id BIGINT REFERENCES candidate_forum_posts(id) ON DELETE CASCADE,
+  body TEXT NOT NULL CHECK (char_length(body) BETWEEN 3 AND 2500),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_candidate_announcements_date ON candidate_announcements(event_at ASC,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_candidate_forum_posts_date ON candidate_forum_posts(created_at DESC);
