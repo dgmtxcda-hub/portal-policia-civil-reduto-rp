@@ -39,6 +39,39 @@ function roles(...allowed) {
 function protocol() {
   return 'PCRP-' + new Date().toISOString().slice(0,10).replaceAll('-','') + '-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 }
+
+app.post('/api/applications', async (req,res) => {
+  const b=req.body||{};
+  const required=['characterName','gameId','characterAge','cityTime','discord','availability','experience','motivation','rpExperience'];
+  if(required.some(k=>!String(b[k]??'').trim()))return res.status(400).json({error:'Preencha todos os campos obrigatórios.'});
+  const age=Number(b.characterAge);
+  if(!Number.isInteger(age)||age<18||age>99)return res.status(400).json({error:'A idade do personagem deve estar entre 18 e 99 anos.'});
+  if(String(b.motivation).trim().length<30||String(b.rpExperience).trim().length<20)return res.status(400).json({error:'Complete os campos de motivação e experiência com mais detalhes.'});
+  const p=applicationProtocol();
+  try{
+    await pool.query(`INSERT INTO applications(protocol,character_name,game_id,character_age,city_time,discord,availability,experience,motivation,rp_experience)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [p,String(b.characterName).trim().slice(0,100),String(b.gameId).trim().slice(0,40),age,String(b.cityTime).slice(0,40),String(b.discord).trim().slice(0,100),String(b.availability).slice(0,40),String(b.experience).slice(0,100),String(b.motivation).trim().slice(0,1800),String(b.rpExperience).trim().slice(0,1800)]);
+    res.status(201).json({protocol:p,message:'Candidatura recebida.'});
+  }catch(e){console.error(e);res.status(500).json({error:'Não foi possível receber sua candidatura. Tente novamente.'});}
+});
+app.get('/api/applications/:protocol',async(req,res)=>{
+  const {rows}=await pool.query('SELECT protocol,status,staff_message,created_at,updated_at FROM applications WHERE protocol=$1',[req.params.protocol]);
+  if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
+  res.json(rows[0]);
+});
+app.get('/api/admin/applications',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+  const {rows}=await pool.query('SELECT protocol,character_name,game_id,discord,motivation,status,staff_message,created_at FROM applications ORDER BY created_at DESC LIMIT 500');
+  res.json(rows);
+});
+app.patch('/api/admin/applications/:protocol',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
+  const {status,staff_message}=req.body||{};
+  const allowed=['recebida','em_analise','convocado_taf','aprovado_taf','entrevista','aprovado','reprovado'];
+  if(!allowed.includes(status))return res.status(400).json({error:'Etapa inválida.'});
+  const {rows}=await pool.query('UPDATE applications SET status=$1,staff_message=$2,updated_at=NOW() WHERE protocol=$3 RETURNING protocol',[status,String(staff_message||'').slice(0,1200)||null,req.params.protocol]);
+  if(!rows.length)return res.status(404).json({error:'Candidatura não encontrada.'});
+  res.json({ok:true});
+});
 app.get('/api/health', async (req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true, service:'Portal RP'}); }
   catch { res.status(503).json({ok:false}); }
