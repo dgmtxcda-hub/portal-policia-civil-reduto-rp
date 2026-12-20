@@ -65,7 +65,7 @@ app.get('/api/applications/:protocol',async(req,res)=>{
   res.json(rows[0]);
 });
 app.get('/api/admin/applications',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
-  const {rows}=await pool.query('SELECT a.protocol,a.character_name,a.game_id,a.discord,a.motivation,a.status,a.staff_message,a.created_at,e.score,e.passed FROM applications a LEFT JOIN exam_attempts e ON e.application_id=a.id ORDER BY a.created_at DESC LIMIT 500');
+  const {rows}=await pool.query('SELECT a.protocol,a.character_name,a.game_id,a.discord,a.motivation,a.status,a.staff_message,a.created_at,e.score,e.passed,COALESCE(sec.violation_count,0) AS violations FROM applications a LEFT JOIN exam_attempts e ON e.application_id=a.id LEFT JOIN exam_security_events sec ON sec.application_id=a.id ORDER BY a.created_at DESC LIMIT 500');
   res.json(rows);
 });
 app.patch('/api/admin/applications/:protocol',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
@@ -95,15 +95,33 @@ app.get('/api/applications/:protocol/exam',async(req,res)=>{
  if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
  const attempt=await pool.query('SELECT score,passed FROM exam_attempts WHERE application_id=$1',[rows[0].id]);
  if(attempt.rows.length)return res.status(409).json({error:'Esta candidatura já possui uma prova enviada.',result:attempt.rows[0]});
+ const security=await pool.query('SELECT violation_count,disqualified FROM exam_security_events WHERE application_id=$1',[rows[0].id]);
+ if(security.rows[0]?.disqualified)return res.status(403).json({error:'Prova bloqueada por violações das regras anti-cola.',disqualified:true});
  const questions=shuffledExamFor(req.params.protocol);
- res.json({total:questions.length,passMark:21,difficulty:'máxima',questions:questions.map(({correctChoice,...q})=>q)});
+ res.json({total:questions.length,passMark:21,difficulty:'máxima',questions:questions.map(({correctChoice,...q})=>q),violations:security.rows[0]?.violation_count||0,maxViolations:2});
+});
+app.post('/api/applications/:protocol/exam/violation',async(req,res)=>{
+ const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
+ if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
+ const attempt=await pool.query('SELECT id FROM exam_attempts WHERE application_id=$1',[rows[0].id]);
+ if(attempt.rows.length)return res.status(409).json({error:'A prova já foi finalizada.'});
+ const {rows:security}=await pool.query(`INSERT INTO exam_security_events(application_id,violation_count,last_event_at,disqualified)
+ VALUES($1,1,NOW(),FALSE)
+ ON CONFLICT(application_id) DO UPDATE SET violation_count=exam_security_events.violation_count+1,last_event_at=NOW(),
+ disqualified=(exam_security_events.violation_count+1)>=2
+ RETURNING violation_count,disqualified`,[rows[0].id]);
+ if(security[0].disqualified) await pool.query("UPDATE applications SET status='reprovado',updated_at=NOW() WHERE id=$1",[rows[0].id]);
+ res.json({violations:security[0].violation_count,disqualified:security[0].disqualified,message:security[0].disqualified?'Prova encerrada por duas violações das regras anti-cola.':'Atenção: sair da tela da prova foi registrado. Uma nova violação encerrará sua avaliação.'});
 });
 app.post('/api/applications/:protocol/exam',async(req,res)=>{
  const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
  if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
+ const security=await pool.query('SELECT disqualified FROM exam_security_events WHERE application_id=$1',[rows[0].id]);
+ if(security.rows[0]?.disqualified)return res.status(403).json({error:'Prova encerrada por violação das regras anti-cola.'});
  const answers=req.body?.answers;
  if(!Array.isArray(answers)||answers.length!==examQuestions.length||answers.some(a=>!Number.isInteger(a)||a<0||a>3))return res.status(400).json({error:'Responda às 30 questões antes de enviar.'});
- const shuffledQuestions=shuffledExamFor(req.params.protocol);\n const score=answers.reduce((sum,a,i)=>sum+(a===shuffledQuestions[i].correctChoice?1:0),0);
+ const shuffledQuestions=shuffledExamFor(req.params.protocol);
+ const score=answers.reduce((sum,a,i)=>sum+(a===shuffledQuestions[i].correctChoice?1:0),0);
  const passed=score>=21;
  try {
   await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
