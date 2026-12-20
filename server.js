@@ -9,6 +9,7 @@ const { Pool } = require('pg');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const examQuestions = require('./exam-bank');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -45,26 +46,26 @@ function applicationProtocol() {
 
 app.post('/api/applications', async (req,res) => {
   const b=req.body||{};
-  const required=['characterName','gameId','characterAge','cityTime','discord','availability','experience','motivation','rpExperience'];
+  const required=['characterName','gameId','characterAge','cityTime','discord','availability','experience','motivation','rpExperience','characterJob','priorOrg','rpHours','desiredSector','characterBio'];
   if(required.some(k=>!String(b[k]??'').trim()))return res.status(400).json({error:'Preencha todos os campos obrigatórios.'});
   const age=Number(b.characterAge);
-  if(!Number.isInteger(age)||age<17||age>99)return res.status(400).json({error:'A idade do personagem deve estar entre 18 e 99 anos.'});
+  if(!Number.isInteger(age)||age<17||age>99)return res.status(400).json({error:'A idade do personagem deve estar entre 17 e 99 anos.'});
   if(String(b.motivation).trim().length<30||String(b.rpExperience).trim().length<20)return res.status(400).json({error:'Complete os campos de motivação e experiência com mais detalhes.'});
   const p=applicationProtocol();
   try{
-    await pool.query(`INSERT INTO applications(protocol,character_name,game_id,character_age,city_time,discord,availability,experience,motivation,rp_experience)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [p,String(b.characterName).trim().slice(0,100),String(b.gameId).trim().slice(0,40),age,String(b.cityTime).slice(0,40),String(b.discord).trim().slice(0,100),String(b.availability).slice(0,40),String(b.experience).slice(0,100),String(b.motivation).trim().slice(0,1800),String(b.rpExperience).trim().slice(0,1800)]);
-    res.status(201).json({protocol:p,message:'Candidatura recebida.'});
+    await pool.query(`INSERT INTO applications(protocol,character_name,game_id,character_age,city_time,discord,availability,experience,motivation,rp_experience,character_job,prior_org,rp_hours,desired_sector,character_bio)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      [p,String(b.characterName).trim().slice(0,100),String(b.gameId).trim().slice(0,40),age,String(b.cityTime).slice(0,40),String(b.discord).trim().slice(0,100),String(b.availability).slice(0,40),String(b.experience).slice(0,100),String(b.motivation).trim().slice(0,1800),String(b.rpExperience).trim().slice(0,1800),String(b.characterJob).trim().slice(0,100),String(b.priorOrg).trim().slice(0,160),String(b.rpHours).trim().slice(0,60),String(b.desiredSector).trim().slice(0,80),String(b.characterBio).trim().slice(0,1800)]);
+    res.status(201).json({protocol:p,message:'Candidatura recebida. Prova liberada.',examAvailable:true});
   }catch(e){console.error(e);res.status(500).json({error:'Não foi possível receber sua candidatura. Tente novamente.'});}
 });
 app.get('/api/applications/:protocol',async(req,res)=>{
-  const {rows}=await pool.query('SELECT protocol,status,staff_message,created_at,updated_at FROM applications WHERE protocol=$1',[req.params.protocol]);
+  const {rows}=await pool.query(`SELECT a.protocol,a.status,a.staff_message,a.created_at,a.updated_at,e.score,e.passed,e.submitted_at FROM applications a LEFT JOIN exam_attempts e ON e.application_id=a.id WHERE a.protocol=$1`,[req.params.protocol]);
   if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
   res.json(rows[0]);
 });
 app.get('/api/admin/applications',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
-  const {rows}=await pool.query('SELECT protocol,character_name,game_id,discord,motivation,status,staff_message,created_at FROM applications ORDER BY created_at DESC LIMIT 500');
+  const {rows}=await pool.query('SELECT a.protocol,a.character_name,a.game_id,a.discord,a.motivation,a.status,a.staff_message,a.created_at,e.score,e.passed FROM applications a LEFT JOIN exam_attempts e ON e.application_id=a.id ORDER BY a.created_at DESC LIMIT 500');
   res.json(rows);
 });
 app.patch('/api/admin/applications/:protocol',auth,roles('admin','corregedoria','atendente'),async(req,res)=>{
@@ -75,6 +76,28 @@ app.patch('/api/admin/applications/:protocol',auth,roles('admin','corregedoria',
   if(!rows.length)return res.status(404).json({error:'Candidatura não encontrada.'});
   res.json({ok:true});
 });
+
+app.get('/api/applications/:protocol/exam',async(req,res)=>{
+ const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
+ if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
+ const attempt=await pool.query('SELECT score,passed FROM exam_attempts WHERE application_id=$1',[rows[0].id]);
+ if(attempt.rows.length)return res.status(409).json({error:'Esta candidatura já possui uma prova enviada.',result:attempt.rows[0]});
+ res.json({total:examQuestions.length,passMark:21,questions:examQuestions.map((q,i)=>({id:i+1,category:q.category,prompt:q.prompt,choices:q.choices}))});
+});
+app.post('/api/applications/:protocol/exam',async(req,res)=>{
+ const {rows}=await pool.query('SELECT id FROM applications WHERE protocol=$1',[req.params.protocol]);
+ if(!rows.length)return res.status(404).json({error:'Protocolo não encontrado.'});
+ const answers=req.body?.answers;
+ if(!Array.isArray(answers)||answers.length!==examQuestions.length||answers.some(a=>!Number.isInteger(a)||a<0||a>3))return res.status(400).json({error:'Responda às 30 questões antes de enviar.'});
+ const score=answers.reduce((sum,a,i)=>sum+(a===examQuestions[i].answer?1:0),0);
+ const passed=score>=21;
+ try {
+  await pool.query('INSERT INTO exam_attempts(application_id,score,passed,answers) VALUES($1,$2,$3,$4::jsonb)',[rows[0].id,score,passed,JSON.stringify(answers)]);
+  await pool.query('UPDATE applications SET status=$1,updated_at=NOW() WHERE id=$2',[passed?'em_analise':'reprovado',rows[0].id]);
+  res.json({score,total:examQuestions.length,passed,passMark:21,message:passed?'Prova aprovada. Sua candidatura seguirá para análise da equipe.':'Prova não atingiu a nota mínima. A equipe poderá orientar os próximos passos.'});
+ } catch(e){if(e.code==='23505')return res.status(409).json({error:'A prova já foi enviada para esta candidatura.'});throw e;}
+});
+
 app.get('/api/health', async (req,res) => {
   try { await pool.query('SELECT 1'); res.json({ok:true, service:'Portal RP'}); }
   catch { res.status(503).json({ok:false}); }
