@@ -3,7 +3,7 @@
 Portal comunitário para roleplay. Não é órgão público, não é a Polícia Civil real e não possui vínculo oficial com a Reduto Online ou seus operadores.
 
 ## Visual
-Tema cinematográfico de Polícia Civil fictícia para GTA RP: azul-marinho, dourado e detalhes vermelhos, com área de destaque e galeria de personagens uniformizados, viaturas e paisagens urbanas. As fotografias são carregadas de páginas públicas de comunidades/mods FiveM; confirme as permissões dos titulares antes de uso público contínuo ou substitua por capturas próprias autorizadas do Reduto RP. Referências das imagens: https://forum.cfx.re/t/pinecreek-roleplay-semi-serious-fivem-rp/5299426 e https://forum.cfx.re/t/mbrp-the-most-balanced-community/5143496 e https://forum.cfx.re/t/release-new-mission-row-pd-building-with-new-back-garage/1404657.
+Tema cinematográfico de Polícia Civil fictícia para GTA RP: azul-marinho, dourado e detalhes vermelhos, com área de destaque e galeria de personagens uniformizados, viaturas e paisagens urbanas. As fotografias são carregadas de páginas públicas de comunidades/mods FiveM; confirme as permissões dos titulares antes de uso público contínuo ou substitua por capturas próprias autorizadas do Reduto RP. Referências das imagens de roleplay: fardamento de Polícia Civil em GTA V (https://www.gta5-mods.com/player/farda-policia-civil-de-sao-paulo-oiv), viaturas PCERJ/RJ (https://el.gta5-mods.com/vehicles/bravado-buffalo-s-rj-civil-police-add-on) e Jeep Polícia Civil (https://www.gta5-mods.com/vehicles/viatura-jeep-policia-civil-addon). Respeite os créditos e termos dos criadores dos mods; as imagens são carregadas diretamente das páginas de origem.
 
 ## Recursos
 - Formulário público de denúncia, ocorrência e corregedoria.
