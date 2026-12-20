@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 
 const app = express();
@@ -104,4 +105,31 @@ app.post('/api/admin/users',auth,roles('admin'),async(req,res)=>{
  catch {res.status(409).json({error:'Usuario ja existe.'});}
 });
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Erro interno.'});});
-app.listen(PORT,()=>console.log(`Portal RP ativo na porta ${PORT}`));
+async function initializeDatabase() {
+  const schema = fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8');
+  await pool.query(schema);
+
+  // Bootstrap is only allowed when the database has no users at all.
+  // Clear BOOTSTRAP_ADMIN_PASSWORD after the first successful login setup.
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS total FROM users');
+  if (Number(rows[0].total) === 0 && process.env.BOOTSTRAP_ADMIN_USER && process.env.BOOTSTRAP_ADMIN_PASSWORD) {
+    const username = String(process.env.BOOTSTRAP_ADMIN_USER).trim();
+    const password = String(process.env.BOOTSTRAP_ADMIN_PASSWORD);
+    if (!/^[a-zA-Z0-9_.-]{3,60}$/.test(username) || password.length < 12) {
+      throw new Error('Credenciais iniciais inválidas: usuário de 3 a 60 caracteres e senha de no mínimo 12.');
+    }
+    const hash = await bcrypt.hash(password, 12);
+    await pool.query(
+      "INSERT INTO users(username,password_hash,role) VALUES($1,$2,'admin') ON CONFLICT(username) DO NOTHING",
+      [username, hash]
+    );
+    console.log('Administrador inicial criado.');
+  }
+}
+
+initializeDatabase()
+  .then(() => app.listen(PORT, '0.0.0.0', () => console.log(`Portal RP ativo na porta ${PORT}`)))
+  .catch(error => {
+    console.error('Falha ao inicializar o banco de dados:', error.message);
+    process.exit(1);
+  });
