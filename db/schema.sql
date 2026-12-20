@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS applications (
   protocol VARCHAR(32) UNIQUE NOT NULL,
   character_name VARCHAR(100) NOT NULL,
   game_id VARCHAR(40) NOT NULL,
-  character_age SMALLINT NOT NULL CHECK (character_age BETWEEN 18 AND 99),
+  character_age SMALLINT NOT NULL CHECK (character_age BETWEEN 17 AND 99),
   city_time VARCHAR(40) NOT NULL,
   discord VARCHAR(100) NOT NULL,
   availability VARCHAR(40) NOT NULL,
